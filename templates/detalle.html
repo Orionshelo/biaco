@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIACO - Detalle de Convocatoria</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0F3D59;
+            --primary-light: #1a5276;
+            --accent: #c9a84c;
+            --success: #27ae60;
+            --bg: #f5f6f8;
+            --card: #ffffff;
+            --text: #2c3e50;
+            --text-light: #6b7c93;
+            --border: #e8ecf1;
+            --shadow-sm: 0 1px 3px rgba(15,61,89,0.06);
+            --shadow-md: 0 4px 16px rgba(15,61,89,0.08);
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh; display: flex; flex-direction: column;
+        }
+
+        /* --- Navbar --- */
+        .navbar {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 12px 0; position: sticky; top: 0; z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+        .navbar-inner {
+            max-width: 1100px; margin: 0 auto; padding: 0 24px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .navbar-logo { height: 40px; }
+        .navbar-brand {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.3em; color: var(--primary); text-decoration: none;
+            font-weight: 700;
+        }
+        .navbar-brand span {
+            background: linear-gradient(135deg, var(--accent), #b8943e);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* --- Content --- */
+        .container { max-width: 1100px; margin: 0 auto; padding: 24px; flex: 1; }
+
+        .page-header {
+            display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 12px;
+            margin-bottom: 20px;
+        }
+        .page-header h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            color: var(--primary); font-size: 1.4em;
+        }
+        .back-link {
+            text-decoration: none; color: var(--text-light);
+            font-size: 14px; font-weight: 500; transition: color 0.2s;
+        }
+        .back-link:hover { color: var(--primary); }
+
+        /* --- Cards --- */
+        .card {
+            background: var(--card); border-radius: var(--radius);
+            padding: 24px 28px; margin-bottom: 16px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+        .card h2 {
+            font-family: 'Playfair Display', Georgia, serif;
+            color: var(--primary); font-size: 1.2em; margin-bottom: 12px;
+        }
+        .card h3 {
+            color: var(--primary); font-size: 1em; margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        /* --- Badges --- */
+        .badge {
+            display: inline-block; padding: 3px 12px;
+            border-radius: 20px; font-size: 11px;
+            font-weight: 600; color: #fff; letter-spacing: 0.3px;
+        }
+        .badge-secop { background: #2980b9; }
+        .badge-grantsgov { background: #27ae60; }
+        .badge-innovamos { background: #8e44ad; }
+        .badge-pnud { background: #e67e22; }
+        .badge-ccb { background: #16a085; }
+        .badge-default { background: #7f8c8d; }
+        .badge-estado { background: var(--success); }
+        .badges { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+
+        /* --- Meta table --- */
+        .meta-table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+        .meta-table tr { border-bottom: 1px solid var(--border); }
+        .meta-table tr:last-child { border-bottom: none; }
+        .meta-table td {
+            padding: 10px 14px; font-size: 14px; vertical-align: top;
+        }
+        .meta-table td:first-child {
+            font-weight: 600; color: var(--primary);
+            width: 180px; white-space: nowrap;
+        }
+        .meta-table td:last-child { color: var(--text); }
+
+        /* --- Buttons --- */
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 10px 22px; border-radius: 10px;
+            text-decoration: none; font-weight: 600; font-size: 14px;
+            transition: all 0.2s; border: none; cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: #fff; box-shadow: 0 2px 8px rgba(15,61,89,0.2);
+        }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-secondary {
+            background: var(--bg); color: var(--text);
+            border: 1.5px solid var(--border);
+        }
+        .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-success {
+            background: var(--success); color: #fff;
+            box-shadow: 0 2px 8px rgba(39,174,96,0.25);
+        }
+        .btn-success:hover { background: #219a52; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+        /* --- Alert boxes --- */
+        .alert {
+            padding: 14px 18px; border-radius: 10px;
+            margin-bottom: 14px; font-size: 14px; line-height: 1.5;
+        }
+        .alert-ia {
+            background: linear-gradient(135deg, #f3e8ff, #ede4ff);
+            border: 1px solid #c9a0ff; color: #4a1d8e;
+        }
+        .alert-warning {
+            background: #fffbeb; color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        /* --- IA section --- */
+        .ia-section {
+            border-top: 3px solid #8e44ad;
+            position: relative;
+        }
+        .ia-badge {
+            position: absolute; top: -1px; right: 24px;
+            background: linear-gradient(135deg, #8e44ad, #a855f7);
+            color: #fff; padding: 4px 14px; border-radius: 0 0 8px 8px;
+            font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+        }
+        .ia-content {
+            white-space: pre-line; line-height: 1.8;
+            color: var(--text); font-size: 14px;
+        }
+
+        /* --- Raw content --- */
+        .raw-content {
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 10px; padding: 20px;
+            max-height: 500px; overflow-y: auto;
+            white-space: pre-line; font-size: 13px;
+            line-height: 1.6; color: #555;
+        }
+
+        /* --- Footer --- */
+        .footer {
+            background: var(--card); border-top: 1px solid var(--border);
+            padding: 28px 24px; margin-top: auto;
+        }
+        .footer-inner {
+            max-width: 900px; margin: 0 auto;
+            display: flex; flex-direction: column;
+            align-items: center; gap: 16px;
+        }
+        .footer-authors {
+            display: flex; gap: 36px; flex-wrap: wrap; justify-content: center;
+        }
+        .author { text-align: center; min-width: 160px; }
+        .author-name { font-weight: 600; color: var(--primary); font-size: 13px; }
+        .author-role { font-size: 11px; color: var(--text-light); line-height: 1.4; margin-top: 2px; }
+        .footer-line { width: 50px; height: 2px; background: var(--accent); border-radius: 1px; }
+        .footer-copy { font-size: 14px; color: #aab4c2; text-align: center; }
+
+        @media (max-width: 640px) {
+            .container { padding: 16px; }
+            .card { padding: 18px; }
+            .meta-table td:first-child { width: auto; }
+            .footer-authors { gap: 16px; flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand">BI<span>ACO</span></a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <div>
+                <h1>Detalle de Convocatoria</h1>
+                <a href="javascript:history.back()" class="back-link">&larr; Volver a resultados</a>
+            </div>
+        </div>
+
+        <!-- Información básica -->
+        <div class="card">
+            <div class="badges">
+                {% if convocatoria.get('source') %}
+                <span class="badge badge-{{ convocatoria['source'] | lower | replace('.', '') | default('default') }}">
+                    {{ convocatoria['source'] }}
+                </span>
+                {% endif %}
+                {% if convocatoria.get('estado') %}
+                <span class="badge badge-estado">{{ convocatoria['estado'] }}</span>
+                {% endif %}
+            </div>
+
+            <h2>
+                {% if convocatoria.get('nombre_del_procedimiento') %}
+                    {{ convocatoria['nombre_del_procedimiento'] }}
+                {% elif convocatoria.get('titulo') %}
+                    {{ convocatoria['titulo'] }}
+                {% elif convocatoria.get('title') %}
+                    {{ convocatoria['title'] }}
+                {% else %}
+                    Convocatoria
+                {% endif %}
+            </h2>
+
+            {% if convocatoria.get('descripci_n_del_procedimiento') and convocatoria['descripci_n_del_procedimiento'] is string and convocatoria['descripci_n_del_procedimiento'] != convocatoria.get('nombre_del_procedimiento') %}
+            <p style="color: var(--text-light); margin-bottom: 16px; font-size: 14px; line-height: 1.6;">{{ convocatoria['descripci_n_del_procedimiento'] }}</p>
+            {% elif convocatoria.get('descripcion') and convocatoria['descripcion'] is string %}
+            <p style="color: var(--text-light); margin-bottom: 16px; font-size: 14px; line-height: 1.6;">{{ convocatoria['descripcion'] }}</p>
+            {% elif convocatoria.get('description') and convocatoria['description'] is string %}
+            <p style="color: var(--text-light); margin-bottom: 16px; font-size: 14px; line-height: 1.6;">{{ convocatoria['description'] }}</p>
+            {% endif %}
+
+            <table class="meta-table">
+                <tbody>
+                    {% if convocatoria.get('entidad') %}
+                    <tr><td>Entidad</td><td>{{ convocatoria['entidad'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('source') %}
+                    <tr><td>Fuente</td><td>{{ convocatoria['source'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('precio_base') %}
+                    <tr><td>Precio base</td><td>{{ convocatoria['precio_base'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('fecha') %}
+                    <tr><td>Fecha</td><td>{{ convocatoria['fecha'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('fecha_cierre') %}
+                    <tr><td>Fecha de cierre</td><td>{{ convocatoria['fecha_cierre'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('estado') %}
+                    <tr><td>Estado</td><td>{{ convocatoria['estado'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('etiqueta') and convocatoria['etiqueta'] is string %}
+                    <tr><td>Categoría / Beneficios</td><td>{{ convocatoria['etiqueta'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('tipo') and convocatoria['tipo'] is string %}
+                    <tr><td>Tipo</td><td>{{ convocatoria['tipo'] }}</td></tr>
+                    {% endif %}
+                    {% if convocatoria.get('referencia') and convocatoria['referencia'] is string %}
+                    <tr><td>Referencia</td><td>{{ convocatoria['referencia'] }}</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {% set url = convocatoria.get('url', '') %}
+            {% if url is string and url.startswith('http') %}
+            <a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="margin-top: 6px;">
+                Ver convocatoria en sitio original &rarr;
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Agente IA: Analisis de Terminos de Referencia (oculto) -->
+        {% if false %}
+        <div class="card ia-section">
+            <span class="ia-badge">IA · Llama 3.3 70B</span>
+            <h2 style="margin-top: 8px;">Analisis de Terminos de Referencia</h2>
+            <div class="alert alert-ia">
+                Analisis generado automaticamente por el agente de inteligencia artificial de BIACO.
+            </div>
+            <div class="ia-content">{{ analisis_tdr }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Contenido extraído de la página -->
+        <div class="card">
+            <h3>Contenido extraído de la página</h3>
+            {% if detalle.exito %}
+            <div class="raw-content">{{ detalle.contenido }}</div>
+            {% else %}
+            <div class="alert alert-warning">
+                <strong>No se pudo extraer el contenido:</strong> {{ detalle.error }}
+                <br><br>
+                Visita la página directamente:
+                {% set url = convocatoria.get('url', '') %}
+                {% if url is string and url.startswith('http') %}
+                <a href="{{ url }}" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">{{ url }}</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Acciones -->
+        <div class="card" style="text-align: center;">
+            <div class="btn-group" style="justify-content: center;">
+                <a href="javascript:history.back()" class="btn btn-secondary">&larr; Volver a resultados</a>
+                {% set url = convocatoria.get('url', '') %}
+                {% if url is string and url.startswith('http') %}
+                <a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Ir al sitio oficial</a>
+                {% endif %}
+                <a href="/" class="btn btn-success">Nueva búsqueda</a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-authors">
+                <div class="author">
+                    <div class="author-name">Marian Carrascal</div>
+                </div>
+                <div class="author">
+                    <div class="author-name">Cristhian Fabián Ruiz Ramos</div>
+                    <div class="author-role">Director de Desarrollo / Director UR-STEAM</div>
+                    <div class="author-role">cristhian.ruiz@urosario.edu.co</div>
+                </div>
+                <div class="author">
+                    <div class="author-name">Sebastián Upegui</div>
+                    <div class="author-role">Gestor IA Dirección de Desarrollo / UR-STEAM</div>
+                </div>
+            </div>
+            <div class="footer-line"></div>
+            <p class="footer-copy">Universidad del Rosario · Escuela de Administración · Dirección de Desarrollo</p>
+        </div>
+    </footer>
+</body>
+</html>

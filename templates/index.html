@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIACO - Buscador Inteligente de Convocatorias</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0F3D59;
+            --primary-light: #1a5276;
+            --primary-dark: #0a2940;
+            --accent: #c9a84c;
+            --accent-light: #e8d5a0;
+            --success: #27ae60;
+            --bg: #f5f6f8;
+            --bg-warm: #faf9f7;
+            --card: #ffffff;
+            --text: #2c3e50;
+            --text-light: #6b7c93;
+            --border: #e8ecf1;
+            --shadow-sm: 0 1px 3px rgba(15,61,89,0.06);
+            --shadow-md: 0 4px 16px rgba(15,61,89,0.08);
+            --shadow-lg: 0 8px 32px rgba(15,61,89,0.12);
+            --radius: 12px;
+            --radius-lg: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Navbar --- */
+        .navbar {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow-sm);
+        }
+        .navbar-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .navbar-logo { height: 44px; }
+        .navbar-badge {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: #fff;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* --- Hero --- */
+        .hero {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+        .hero-container { max-width: 720px; width: 100%; }
+        .hero-header { text-align: center; margin-bottom: 36px; }
+        .hero-header h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 2.8em;
+            color: var(--primary);
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+        .hero-header h1 span {
+            background: linear-gradient(135deg, var(--accent), #b8943e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-header .tagline {
+            font-size: 1.05em;
+            color: var(--text-light);
+            font-weight: 400;
+        }
+
+        /* --- Search card --- */
+        .search-card {
+            background: var(--card);
+            border-radius: var(--radius-lg);
+            padding: 36px 40px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+        }
+        .search-card form { display: flex; flex-direction: column; gap: 20px; }
+
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label {
+            font-weight: 600; font-size: 14px; color: var(--primary);
+        }
+        .search-input-wrapper {
+            display: flex; gap: 0;
+            border: 2px solid var(--border); border-radius: 10px;
+            overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-input-wrapper:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(15,61,89,0.1);
+        }
+        .search-input-wrapper input {
+            flex: 1; padding: 14px 18px; border: none;
+            font-size: 15px; font-family: inherit;
+            background: transparent; color: var(--text);
+        }
+        .search-input-wrapper input::placeholder { color: #aab4c2; }
+        .search-input-wrapper input:focus { outline: none; }
+        .search-input-wrapper button {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: #fff; border: none; font-size: 15px;
+            font-weight: 600; font-family: inherit;
+            cursor: pointer; transition: opacity 0.2s; white-space: nowrap;
+        }
+        .search-input-wrapper button:hover { opacity: 0.9; }
+        .search-input-wrapper button:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        /* --- Filters --- */
+        .filters-toggle {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 14px; color: var(--text-light);
+            cursor: pointer; font-weight: 500;
+            user-select: none; transition: color 0.2s;
+        }
+        .filters-toggle:hover { color: var(--primary); }
+        .filters-toggle svg { transition: transform 0.3s; }
+        .filters-toggle.active svg { transform: rotate(180deg); }
+        .filters-panel {
+            display: none; grid-template-columns: 1fr 1fr;
+            gap: 16px; padding-top: 4px;
+        }
+        .filters-panel.show { display: grid; }
+
+        .filter-group { display: flex; flex-direction: column; gap: 5px; }
+        .filter-group label { font-size: 13px; font-weight: 500; color: var(--text-light); }
+        .filter-group select {
+            padding: 10px 12px; border: 1.5px solid var(--border);
+            border-radius: 8px; font-size: 14px; font-family: inherit;
+            background: var(--bg-warm); color: var(--text);
+            transition: border-color 0.2s; cursor: pointer;
+        }
+        .filter-group select:focus { outline: none; border-color: var(--primary); }
+
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+        .checkbox-label {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 13px; font-weight: 400; color: var(--text);
+            cursor: pointer; padding: 4px 10px 4px 6px;
+            border-radius: 6px; border: 1.5px solid var(--border);
+            background: var(--bg-warm); transition: border-color 0.2s, background 0.2s;
+        }
+        .checkbox-label:hover { border-color: var(--primary); background: #eef3f7; }
+        .checkbox-label input { accent-color: var(--primary); }
+
+        .error {
+            background: #fef2f2; color: #991b1b;
+            padding: 12px 16px; border-radius: 10px;
+            border: 1px solid #fecaca; font-size: 14px;
+        }
+        .status-banner {
+            display: none;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+        .status-banner.show { display: block; }
+        .status-banner.loading {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+        }
+        .status-banner.refreshing {
+            background: #f0fdf4;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+        .status-banner.error-state {
+            background: #fef2f2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+
+        /* --- Footer --- */
+        .footer {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            padding: 32px 24px;
+            margin-top: auto;
+        }
+        .footer-inner {
+            max-width: 900px; margin: 0 auto;
+            display: flex; flex-direction: column;
+            align-items: center; gap: 20px;
+        }
+        .footer-authors {
+            display: flex; gap: 40px;
+            flex-wrap: wrap; justify-content: center;
+        }
+        .author { text-align: center; min-width: 180px; }
+        .author-name { font-weight: 600; color: var(--primary); font-size: 14px; }
+        .author-role { font-size: 12px; color: var(--text-light); line-height: 1.5; margin-top: 2px; }
+        .footer-line { width: 60px; height: 2px; background: var(--accent); border-radius: 1px; }
+        .footer-copy { font-size: 14px; color: #aab4c2; text-align: center; }
+
+        @media (max-width: 640px) {
+            .hero-header h1 { font-size: 2em; }
+            .search-card { padding: 24px 20px; }
+            .search-input-wrapper { flex-direction: column; }
+            .search-input-wrapper button { border-radius: 0; }
+            .filters-panel { grid-template-columns: 1fr; }
+            .footer-authors { gap: 20px; flex-direction: column; }
+            .navbar-logo { height: 36px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="hero-container">
+            <div class="hero-header">
+                <h1>BI<span>ACO</span></h1>
+                <p class="tagline">Buscador Inteligente de Convocatorias</p>
+            </div>
+
+            <div class="search-card">
+                <div id="startupStatus" class="status-banner" aria-live="polite"></div>
+                {% if error %}
+                <div class="error">{{ error }}</div>
+                {% endif %}
+
+                <form id="searchForm" action="/buscar" method="POST">
+                    <div class="input-group">
+                        <label for="query">¿Qué tipo de convocatoria buscas?</label>
+                        <div class="search-input-wrapper">
+                            <input type="text" id="query" name="query"
+                                   placeholder="Ej: consultoría estratégica, diagnóstico organizacional..."
+                                   required autocomplete="off">
+                            <button id="searchBtn" type="submit">Buscar</button>
+                        </div>
+                    </div>
+
+                    <div class="filters-toggle" onclick="toggleFilters(this)">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4"/></svg>
+                        Filtros avanzados
+                    </div>
+
+                    <div class="filters-panel" id="filtersPanel">
+                        <div class="filter-group">
+                            <label for="valor">Valor (millones COP)</label>
+                            <select id="valor" name="valor">
+                                <option value="">Todos los valores</option>
+                                <option value="0-10">$0 – $10 M</option>
+                                <option value="10-50">$10 – $50 M</option>
+                                <option value="50-100">$50 – $100 M</option>
+                                <option value="100-500">$100 – $500 M</option>
+                                <option value="500-1000">$500 – $1.000 M</option>
+                                <option value="1000+">Más de $1.000 M</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="tipo_secop">Tipo de fuente</label>
+                            <select id="tipo_secop" name="tipo_secop">
+                                <option value="">Todas las fuentes</option>
+                                <option value="secop">Solo SECOP</option>
+                                <option value="no_secop">Solo no SECOP</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="estado">Estado</label>
+                            <select id="estado" name="estado">
+                                <option value="">Todos</option>
+                                <option value="abierta">Abierta</option>
+                                <option value="cerrada">Cerrada</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Plataformas</label>
+                            <div class="checkbox-group">
+                                {% for src in available_sources %}
+                                <label class="checkbox-label"><input type="checkbox" name="plataforma" value="{{ src.key }}"> {{ src.label }}</label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-authors">
+                <div class="author">
+                    <div class="author-name">Marian Carrascal</div>
+                </div>
+                <div class="author">
+                    <div class="author-name">Cristhian Fabián Ruiz Ramos</div>
+                    <div class="author-role">Director de Desarrollo / Director UR-STEAM</div>
+                    <div class="author-role">cristhian.ruiz@urosario.edu.co</div>
+                </div>
+                <div class="author">
+                    <div class="author-name">Sebastián Upegui</div>
+                    <div class="author-role">Gestor IA Dirección de Desarrollo / UR-STEAM</div>
+                </div>
+            </div>
+            <div class="footer-line"></div>
+            <p class="footer-copy">Universidad del Rosario · Escuela de Administración · Dirección de Desarrollo</p>
+        </div>
+    </footer>
+
+    <script>
+    function toggleFilters(el) {
+        const panel = document.getElementById('filtersPanel');
+        panel.classList.toggle('show');
+        el.classList.toggle('active');
+    }
+
+    let statusIntervalId = null;
+
+    // Resetear boton de busqueda al cargar la pagina (evita que quede en "Buscando..." por bfcache)
+    window.addEventListener('pageshow', function() {
+        const searchBtn = document.getElementById('searchBtn');
+        if (searchBtn) {
+            searchBtn.disabled = false;
+            searchBtn.textContent = 'Buscar';
+        }
+    });
+
+    async function refreshStartupStatus() {
+        const banner = document.getElementById('startupStatus');
+        if (!banner) return;
+
+        try {
+            const response = await fetch('/estado', { cache: 'no-store' });
+            if (!response.ok) {
+                return;
+            }
+            const state = await response.json();
+
+            banner.className = 'status-banner';
+
+            if (state.ultimo_error) {
+                banner.textContent = 'BIACO encontró un error durante la actualización de fuentes. Revisa el servidor e intenta nuevamente.';
+                banner.classList.add('show', 'error-state');
+                return;
+            }
+
+            if (state.cargando && state.registros > 0) {
+                banner.textContent = 'BIACO está actualizando convocatorias en segundo plano. Puedes buscar mientras termina la sincronización.';
+                banner.classList.add('show', 'refreshing');
+                return;
+            }
+
+            if (state.cargando) {
+                banner.textContent = 'BIACO se está inicializando y generando embeddings. La primera carga puede tardar unos minutos.';
+                banner.classList.add('show', 'loading');
+                return;
+            }
+
+            banner.textContent = '';
+        } catch (error) {
+            banner.className = 'status-banner';
+        }
+    }
+
+    const searchForm = document.getElementById('searchForm');
+    const searchBtn = document.getElementById('searchBtn');
+    if (searchForm && searchBtn) {
+        searchForm.addEventListener('submit', function () {
+            if (statusIntervalId) {
+                clearInterval(statusIntervalId);
+                statusIntervalId = null;
+            }
+            searchBtn.disabled = true;
+            searchBtn.textContent = 'Buscando...';
+        });
+    }
+
+    refreshStartupStatus();
+    statusIntervalId = setInterval(refreshStartupStatus, 15000);
+    </script>
+</body>
+</html>

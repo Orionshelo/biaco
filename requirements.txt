@@ -1,0 +1,10 @@
+flask
+pandas
+numpy
+requests
+beautifulsoup4
+sentence-transformers
+scikit-learn
+xlsxwriter
+gunicorn
+python-dotenv
