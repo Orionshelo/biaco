@@ -1323,6 +1323,61 @@ def load_all_data():
     return pd.DataFrame(columns=['processed_text', 'source'])
 
 
+def _detect_crosslingual_query(query):
+    """Detecta si un query parece ser un término que tiene equivalente cross-lingual.
+    
+    Identifica palabras comunes en inglés que tienen equivalentes directos en español
+    para ajustar el scoring y favorecer los embeddings sobre métodos léxicos.
+    """
+    # Palabras comunes en inglés con equivalentes en español
+    crosslingual_terms = {
+        'innovation': ['innovación', 'innovacion'],
+        'productivity': ['productividad'],
+        'education': ['educación', 'educacion'],
+        'technology': ['tecnología', 'tecnologia'],
+        'development': ['desarrollo'],
+        'research': ['investigación', 'investigacion'],
+        'training': ['capacitación', 'capacitacion', 'entrenamiento'],
+        'consulting': ['consultoría', 'consultoria'],
+        'management': ['gestión', 'gestion', 'administración', 'administracion'],
+        'digital': ['digital'],
+        'marketing': ['marketing'],
+        'logistics': ['logística', 'logistica'],
+        'entrepreneurship': ['emprendimiento'],
+        'leadership': ['liderazgo'],
+        'strategy': ['estrategia'],
+        'internationalization': ['internacionalización', 'internacionalizacion'],
+        'sustainability': ['sostenibilidad', 'sustentabilidad'],
+        'competitiveness': ['competitividad'],
+        'infrastructure': ['infraestructura'],
+        'investment': ['inversión', 'inversion'],
+        'financing': ['financiación', 'financiamento', 'financiamiento'],
+        'procurement': ['adquisiciones', 'compras', 'licitación', 'licitacion'],
+        'tender': ['convocatoria'],  # Eliminar 'licitación' para evitar falsos positivos
+        'grant': ['subvención', 'subvencion', 'beca'],  # Eliminar 'ayuda' por ser muy genérico
+        'funding': ['financiación', 'financiamento', 'fondos'],
+    }
+    
+    query_lower = query.lower().strip()
+    query_words = set(query_lower.split())
+    
+    # Verificar si el query coincide exactamente con algún término
+    for en_term, es_equivalents in crosslingual_terms.items():
+        if query_lower == en_term or query_lower in es_equivalents:
+            return True
+    
+    # Verificar si alguna palabra del query coincide con términos cross-linguales
+    for word in query_words:
+        # Solo considerar palabras de 4+ caracteres para evitar falsos positivos
+        if len(word) < 4:
+            continue
+        for en_term, es_equivalents in crosslingual_terms.items():
+            if word == en_term or word in es_equivalents:
+                return True
+    
+    return False
+
+
 def search_tenders(query, top_n=50):
     """Busca convocatorias relevantes usando similitud coseno con embeddings semanticos
     + n-gramas sobre las descripciones para mejorar precision.
@@ -1344,6 +1399,21 @@ def search_tenders(query, top_n=50):
             if val is not None and pd.notna(val) and str(val).lower() != 'nan':
                 parts.append(str(val))
         return ' '.join(parts)
+
+    # Detectar si es un query cross-lingual para ajustar pesos
+    is_crosslingual = _detect_crosslingual_query(query)
+    
+    # Ajustar pesos según tipo de query
+    if is_crosslingual:
+        # Para queries cross-linguales, confiar casi exclusivamente en embeddings
+        w_embed = 0.95
+        w_ngram = 0.00  # Eliminar n-gramas para queries cross-linguales
+        w_keywords = 0.05
+    else:
+        # Para queries en lenguaje natural, usar mezcla normal
+        w_embed = 0.85
+        w_ngram = 0.05
+        w_keywords = 0.10
 
     # Fallback: si embeddings aun no estan listos, usar ranking lexico liviano.
     if current_embeddings is None:
@@ -1376,7 +1446,8 @@ def search_tenders(query, top_n=50):
         return results
 
     # --- Paso 1: Similitud semantica con embeddings ---
-    query_embedding = model.encode([query.lower().strip()], normalize_embeddings=True)
+    # IMPORTANTE: No aplicar .lower() antes de codificar - el modelo maneja mayúsculas/minúsculas
+    query_embedding = model.encode([query.strip()], normalize_embeddings=True)
     similarities = cosine_similarity(query_embedding, current_embeddings).flatten()
 
     # Tomar un pool amplio de candidatos para luego re-rankear
@@ -1389,51 +1460,53 @@ def search_tenders(query, top_n=50):
         return results
 
     # --- Paso 2: Similitud basada en n-gramas (bigramas + trigramas) ---
-    query_ngrams = _generate_ngrams(query, ns=(1, 2, 3))
-    active_categories = _detect_query_categories(query)
+    # Solo calcular si no es cross-lingual (para queries cross-linguales, w_ngram=0)
+    if not is_crosslingual:
+        query_ngrams = _generate_ngrams(query, ns=(1, 2, 3))
+        active_categories = _detect_query_categories(query)
 
-    doc_descriptions = results.apply(_get_doc_description, axis=1)
-    doc_ngrams_list = doc_descriptions.apply(lambda t: _generate_ngrams(t, ns=(1, 2, 3)))
+        doc_descriptions = results.apply(_get_doc_description, axis=1)
+        doc_ngrams_list = doc_descriptions.apply(lambda t: _generate_ngrams(t, ns=(1, 2, 3)))
 
-    results['similarity_ngram'] = doc_ngrams_list.apply(
-        lambda dng: _ngram_overlap_ratio(query_ngrams, dng)
-    )
+        results['similarity_ngram'] = doc_ngrams_list.apply(
+            lambda dng: _ngram_overlap_ratio(query_ngrams, dng)
+        )
 
-    # --- Paso 2b: Score de palabras clave por categorias estrategicas ---
-    results['similarity_keywords'] = doc_descriptions.apply(
-        lambda txt: _keyword_category_score(txt, active_categories)
-    )
+        # --- Paso 2b: Score de palabras clave por categorias estrategicas ---
+        results['similarity_keywords'] = doc_descriptions.apply(
+            lambda txt: _keyword_category_score(txt, active_categories)
+        )
+    else:
+        # Para queries cross-linguales, evitar n-gramas que no funcionan cross-lingual
+        results['similarity_ngram'] = 0.0
+        results['similarity_keywords'] = 0.0
 
     # --- Paso 3: Score combinado ---
-    # 85% embeddings + 5% n-gramas + 10% keywords de categorias.
-    # Peso muy alto a embeddings para soporte cross-lingual puro (ingles/espanol).
-    # N-gramas reducidos al minimo porque son lexicos y no cross-linguales.
-    w_embed = 0.85
-    w_ngram = 0.05
-    w_keywords = 0.10
     results['similarity'] = (
         w_embed * results['similarity_embedding'] +
         w_ngram * results['similarity_ngram'] +
         w_keywords * results['similarity_keywords']
     )
 
-    # Boost suave cuando hay senal fuerte de categorias priorizadas.
-    keyword_strong = results['similarity_keywords'] >= 0.25
-    results.loc[keyword_strong, 'similarity'] = results.loc[keyword_strong, 'similarity'] * 1.10
+    # Boost suave cuando hay senal fuerte de categorias priorizadas (solo si no es cross-lingual)
+    if not is_crosslingual and 'similarity_keywords' in results.columns:
+        keyword_strong = results['similarity_keywords'] >= 0.25
+        results.loc[keyword_strong, 'similarity'] = results.loc[keyword_strong, 'similarity'] * 1.10
 
     # Re-ordenar por score combinado
     results = results.sort_values('similarity', ascending=False)
 
     # Boost: subir relevancia a resultados que contengan palabras clave de consultoria/administracion (bilingue)
-    _keywords_boost = (
-        r'consultor[ií]a|asesor[ií]a|estudio|diagn[oó]stico|evaluaci[oó]n|an[aá]lisis'
-        r'|investigaci[oó]n|fortalecimiento|capacitaci[oó]n|planeaci[oó]n|gesti[oó]n'
-        r'|pol[ií]tica\s+p[uú]blica|desarrollo\s+organizacional|estrateg'
-        r'|consult(ing|ancy)|advisory|study|diagnostic|evaluation|analysis'
-        r'|research|strengthening|training|planning|management'
-        r'|public\s+policy|organizational\s+development|strateg'
-    )
-    if not results.empty and 'processed_text' in results.columns:
+    # Solo aplicar si no es cross-lingual para no sesgar resultados
+    if not is_crosslingual and 'processed_text' in results.columns:
+        _keywords_boost = (
+            r'consultor[ií]a|asesor[ií]a|estudio|diagn[oó]stico|evaluaci[oó]n|an[aá]lisis'
+            r'|investigaci[oó]n|fortalecimiento|capacitaci[oó]n|planeaci[oó]n|gesti[oó]n'
+            r'|pol[ií]tica\s+p[uú]blica|desarrollo\s+organizacional|estrateg'
+            r'|consult(ing|ancy)|advisory|study|diagnostic|evaluation|analysis'
+            r'|research|strengthening|training|planning|management'
+            r'|public\s+policy|organizational\s+development|strateg'
+        )
         is_consultoria = results['processed_text'].str.contains(_keywords_boost, na=False, regex=True)
         results.loc[is_consultoria, 'similarity'] = results.loc[is_consultoria, 'similarity'] * 1.15
         results = results.sort_values('similarity', ascending=False)
